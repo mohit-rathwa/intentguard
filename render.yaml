@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: intentguard
+    runtime: docker
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: INTENTGUARD_MODEL
+        value: gemini-3.5-flash

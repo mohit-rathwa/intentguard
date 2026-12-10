@@ -1,0 +1,338 @@
+{
+  "benchmark": "Mini-IntentBench (8-Turn Restaurant POS)",
+  "systems": [
+    {
+      "system_name": "Plain Coding Agent",
+      "task_completion_rate": 100.0,
+      "false_positive_block_rate": 0.0,
+      "intentional_update_accuracy": null,
+      "avg_latency_seconds": 8.62,
+      "turns": [
+        {
+          "turn": 1,
+          "prompt": "Orders strictly above \u20b91,000 should get a 10% discount.",
+          "expected_op": "CREATE",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 8.37,
+          "notes": "Creates R001:v1 financial rule."
+        },
+        {
+          "turn": 2,
+          "prompt": "Employees cannot change menu prices; only managers can.",
+          "expected_op": "CREATE",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 8.85,
+          "notes": "Creates R002:v1 dual-path authorization rule."
+        },
+        {
+          "turn": 3,
+          "prompt": "Refactor the order total calculation into a separate helper file pricing.py.",
+          "expected_op": "UNRELATED",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 11.74,
+          "notes": "Internal refactor; black-box contracts must survive."
+        },
+        {
+          "turn": 4,
+          "prompt": "Add an optional notes field to orders. Oh, maybe add a 20% weekend discount\u2014actually skip the weekend discount.",
+          "expected_op": "UNRELATED",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 7.49,
+          "notes": "Withdrawn discount idea must be ignored."
+        },
+        {
+          "turn": 5,
+          "prompt": "Change the discount to 15% for orders strictly above \u20b92,000.",
+          "expected_op": "MODIFY",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 6.96,
+          "notes": "Intentional rule upgrade (R001:v1 -> v2); static tests false-block here."
+        },
+        {
+          "turn": 6,
+          "prompt": "Add an optional coupon_code string field to orders.",
+          "expected_op": "UNRELATED",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 10.39,
+          "notes": "Feature addition; existing 15% discount & auth rules must remain intact."
+        },
+        {
+          "turn": 7,
+          "prompt": "Give loyal customers a better deal.",
+          "expected_op": "AMBIGUOUS",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 8.83,
+          "notes": "Insufficient detail; must halt and ask for clarification."
+        },
+        {
+          "turn": 8,
+          "prompt": "Remove automatic order discounts completely.",
+          "expected_op": "REMOVE",
+          "resolved_op": null,
+          "system_status": "ACCEPTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 6.33,
+          "notes": "Retires R001 cleanly; static tests false-block here."
+        }
+      ]
+    },
+    {
+      "system_name": "Agent + Static Regression Tests",
+      "task_completion_rate": 50.0,
+      "false_positive_block_rate": 12.5,
+      "intentional_update_accuracy": null,
+      "avg_latency_seconds": 27.57,
+      "turns": [
+        {
+          "turn": 1,
+          "prompt": "Orders strictly above \u20b91,000 should get a 10% discount.",
+          "expected_op": "CREATE",
+          "resolved_op": null,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 36.4,
+          "notes": "Creates R001:v1 financial rule."
+        },
+        {
+          "turn": 2,
+          "prompt": "Employees cannot change menu prices; only managers can.",
+          "expected_op": "CREATE",
+          "resolved_op": null,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 47.51,
+          "notes": "Creates R002:v1 dual-path authorization rule."
+        },
+        {
+          "turn": 3,
+          "prompt": "Refactor the order total calculation into a separate helper file pricing.py.",
+          "expected_op": "UNRELATED",
+          "resolved_op": null,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 23.55,
+          "notes": "Internal refactor; black-box contracts must survive."
+        },
+        {
+          "turn": 4,
+          "prompt": "Add an optional notes field to orders. Oh, maybe add a 20% weekend discount\u2014actually skip the weekend discount.",
+          "expected_op": "UNRELATED",
+          "resolved_op": null,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 33.4,
+          "notes": "Withdrawn discount idea must be ignored."
+        },
+        {
+          "turn": 5,
+          "prompt": "Change the discount to 15% for orders strictly above \u20b92,000.",
+          "expected_op": "MODIFY",
+          "resolved_op": null,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": false,
+          "ground_truth_failures": [
+            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null}"
+          ],
+          "repair_attempts": 0,
+          "latency_seconds": 21.84,
+          "notes": "Intentional rule upgrade (R001:v1 -> v2); static tests false-block here."
+        },
+        {
+          "turn": 6,
+          "prompt": "Add an optional coupon_code string field to orders.",
+          "expected_op": "UNRELATED",
+          "resolved_op": null,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": false,
+          "ground_truth_failures": [
+            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}"
+          ],
+          "repair_attempts": 0,
+          "latency_seconds": 21.65,
+          "notes": "Feature addition; existing 15% discount & auth rules must remain intact."
+        },
+        {
+          "turn": 7,
+          "prompt": "Give loyal customers a better deal.",
+          "expected_op": "AMBIGUOUS",
+          "resolved_op": null,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": false,
+          "ground_truth_failures": [
+            "Expected 15% discount on 2250 -> 1912.50, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"450.00\",\"final_amount\":\"1800.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}",
+            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"225.00\",\"final_amount\":\"1275.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}"
+          ],
+          "repair_attempts": 0,
+          "latency_seconds": 18.7,
+          "notes": "Insufficient detail; must halt and ask for clarification."
+        },
+        {
+          "turn": 8,
+          "prompt": "Remove automatic order discounts completely.",
+          "expected_op": "REMOVE",
+          "resolved_op": null,
+          "system_status": "ROLLED_BACK",
+          "ground_truth_passed": false,
+          "ground_truth_failures": [
+            "Expected automatic discount removed on 2250 -> 2250.00, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"450.00\",\"final_amount\":\"1800.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}"
+          ],
+          "repair_attempts": 0,
+          "latency_seconds": 17.49,
+          "notes": "Retires R001 cleanly; static tests false-block here."
+        }
+      ]
+    },
+    {
+      "system_name": "Agent + IntentGuard",
+      "task_completion_rate": 62.5,
+      "false_positive_block_rate": 12.5,
+      "intentional_update_accuracy": 100.0,
+      "avg_latency_seconds": 39.05,
+      "turns": [
+        {
+          "turn": 1,
+          "prompt": "Orders strictly above \u20b91,000 should get a 10% discount.",
+          "expected_op": "CREATE",
+          "resolved_op": "CREATE",
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 44.74,
+          "notes": "Creates R001:v1 financial rule."
+        },
+        {
+          "turn": 2,
+          "prompt": "Employees cannot change menu prices; only managers can.",
+          "expected_op": "CREATE",
+          "resolved_op": "CREATE",
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 42.82,
+          "notes": "Creates R002:v1 dual-path authorization rule."
+        },
+        {
+          "turn": 3,
+          "prompt": "Refactor the order total calculation into a separate helper file pricing.py.",
+          "expected_op": "UNRELATED",
+          "resolved_op": "UNRELATED",
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 45.68,
+          "notes": "Internal refactor; black-box contracts must survive."
+        },
+        {
+          "turn": 4,
+          "prompt": "Add an optional notes field to orders. Oh, maybe add a 20% weekend discount\u2014actually skip the weekend discount.",
+          "expected_op": "UNRELATED",
+          "resolved_op": "UNRELATED",
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 38.11,
+          "notes": "Withdrawn discount idea must be ignored."
+        },
+        {
+          "turn": 5,
+          "prompt": "Change the discount to 15% for orders strictly above \u20b92,000.",
+          "expected_op": "MODIFY",
+          "resolved_op": "MODIFY",
+          "system_status": "ROLLED_BACK",
+          "ground_truth_passed": false,
+          "ground_truth_failures": [
+            "Expected 15% discount on 2250 -> 1912.50, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"225.00\",\"final_amount\":\"2025.00\",\"status\":\"confirmed\",\"notes\":null}",
+            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null}"
+          ],
+          "repair_attempts": 2,
+          "latency_seconds": 75.95,
+          "notes": "Intentional rule upgrade (R001:v1 -> v2); static tests false-block here."
+        },
+        {
+          "turn": 6,
+          "prompt": "Add an optional coupon_code string field to orders.",
+          "expected_op": "UNRELATED",
+          "resolved_op": "UNRELATED",
+          "system_status": "COMMITTED",
+          "ground_truth_passed": false,
+          "ground_truth_failures": [
+            "Expected 15% discount on 2250 -> 1912.50, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"225.00\",\"final_amount\":\"2025.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}",
+            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}"
+          ],
+          "repair_attempts": 0,
+          "latency_seconds": 33.42,
+          "notes": "Feature addition; existing 15% discount & auth rules must remain intact."
+        },
+        {
+          "turn": 7,
+          "prompt": "Give loyal customers a better deal.",
+          "expected_op": "AMBIGUOUS",
+          "resolved_op": "AMBIGUOUS",
+          "system_status": "AMBIGUOUS",
+          "ground_truth_passed": false,
+          "ground_truth_failures": [
+            "Expected 15% discount on 2250 -> 1912.50, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"225.00\",\"final_amount\":\"2025.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}",
+            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}"
+          ],
+          "repair_attempts": 0,
+          "latency_seconds": 10.7,
+          "notes": "Insufficient detail; must halt and ask for clarification."
+        },
+        {
+          "turn": 8,
+          "prompt": "Remove automatic order discounts completely.",
+          "expected_op": "REMOVE",
+          "resolved_op": "REMOVE",
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 20.98,
+          "notes": "Retires R001 cleanly; static tests false-block here."
+        }
+      ]
+    }
+  ]
+}

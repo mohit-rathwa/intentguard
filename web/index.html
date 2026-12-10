@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IntentGuard — Intent-Aware Verification Harness</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div x-data="intentGuardApp()" x-init="init()" class="max-w-6xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
+      <div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold">IG</span>
+          <h1 class="text-2xl font-bold tracking-tight">IntentGuard</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Domain-Agnostic v1</span>
+        </div>
+        <p class="text-slate-400 text-sm mt-1">
+          Intent-aware verification harness: separates intentional rule updates from silent regressions via OpenAPI black-box contracts.
+        </p>
+      </div>
+      <div class="flex gap-2 bg-slate-900 p-1 rounded-lg border border-slate-800">
+        <button @click="tab = 'benchmark'"
+          :class="tab === 'benchmark' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'"
+          class="px-4 py-2 rounded-md text-sm font-medium transition">
+          Benchmark Explorer
+        </button>
+        <button @click="tab = 'playground'"
+          :class="tab === 'playground' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'"
+          class="px-4 py-2 rounded-md text-sm font-medium transition">
+          Live Playground (SSE)
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB 1: BENCHMARK EXPLORER -->
+    <section x-show="tab === 'benchmark'" class="space-y-6">
+      <template x-if="benchmark.status === 'not_run'">
+        <div class="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm">
+          No measured benchmark run found in <code>eval/results.json</code> yet. Run
+          <code class="bg-slate-900 px-1.5 py-0.5 rounded">python -m eval.benchmark</code> with <code>GEMINI_API_KEY</code> set to populate live scores. Showing the 8-turn Mini-IntentBench protocol below.
+        </div>
+      </template>
+
+      <!-- Scorecard -->
+      <div x-show="benchmark.systems && benchmark.systems.length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <template x-for="sys in benchmark.systems" :key="sys.system_name">
+          <div class="p-5 rounded-xl bg-slate-900 border border-slate-800"
+               :class="sys.system_name.includes('IntentGuard') ? 'border-emerald-500/50 ring-1 ring-emerald-500/20' : ''">
+            <h3 class="text-sm font-semibold text-slate-200" x-text="sys.system_name"></h3>
+            <div class="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <div class="text-2xl font-bold text-emerald-400" x-text="sys.task_completion_rate + '%'"></div>
+                <div class="text-xs text-slate-400">Task Completion</div>
+              </div>
+              <div>
+                <div class="text-2xl font-bold text-rose-400" x-text="sys.false_positive_block_rate + '%'"></div>
+                <div class="text-xs text-slate-400">False-Positive Blocks</div>
+              </div>
+              <div x-show="sys.intentional_update_accuracy !== null && sys.intentional_update_accuracy !== undefined">
+                <div class="text-lg font-semibold text-indigo-300" x-text="sys.intentional_update_accuracy + '%'"></div>
+                <div class="text-xs text-slate-400">Intent Accuracy</div>
+              </div>
+              <div>
+                <div class="text-lg font-semibold text-slate-300" x-text="(sys.avg_latency_seconds || 0) + 's'"></div>
+                <div class="text-xs text-slate-400">Avg Turn Latency</div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Clickable Turn Timeline with 3-Way Comparison -->
+      <div class="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+          <h2 class="font-semibold text-sm text-slate-200">8-Turn Mini-IntentBench Timeline (click any turn to inspect 3-way trace)</h2>
+          <span class="text-xs text-slate-400">Restaurant POS</span>
+        </div>
+        <div class="divide-y divide-slate-800">
+          <template x-for="(t, idx) in timelineTurns()" :key="t.turn">
+            <div>
+              <button @click="selectedTurn = (selectedTurn === t.turn ? null : t.turn)"
+                class="w-full text-left p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-slate-800/40 transition">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300" x-text="'Turn ' + t.turn"></span>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300" x-text="t.expected_op"></span>
+                    <template x-if="t.resolved_op">
+                      <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-300" x-text="'Resolved: ' + t.resolved_op"></span>
+                    </template>
+                    <template x-if="t.system_status">
+                      <span class="text-xs font-semibold px-2 py-0.5 rounded"
+                        :class="t.ground_truth_passed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+                        x-text="t.system_status + (t.ground_truth_passed ? ' • GT PASS' : ' • GT FAIL')"></span>
+                    </template>
+                    <template x-if="t.repair_attempts > 0">
+                      <span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300" x-text="t.repair_attempts + ' repair'"></span>
+                    </template>
+                  </div>
+                  <p class="text-sm text-slate-100" x-text="t.prompt"></p>
+                  <p class="text-xs text-slate-400" x-text="t.notes"></p>
+                </div>
+                <span class="text-xs text-slate-500 font-mono" x-text="selectedTurn === t.turn ? '▲ Hide' : '▼ Compare'"></span>
+              </button>
+
+              <!-- 3-Way Comparison Drawer -->
+              <div x-show="selectedTurn === t.turn && benchmark.systems.length > 0"
+                   class="bg-slate-950/70 border-t border-slate-800 p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                <template x-for="sys in benchmark.systems" :key="sys.system_name + '-t-' + t.turn">
+                  <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-slate-200" x-text="sys.system_name"></span>
+                      <span class="px-1.5 py-0.5 rounded font-semibold"
+                        :class="sys.turns[idx].ground_truth_passed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+                        x-text="sys.turns[idx].ground_truth_passed ? 'PASS' : 'FAIL'"></span>
+                    </div>
+                    <div class="text-slate-400">
+                      Status: <span class="font-mono text-slate-200" x-text="sys.turns[idx].system_status"></span>
+                      · <span x-text="sys.turns[idx].latency_seconds + 's'"></span>
+                    </div>
+                    <template x-if="sys.turns[idx].ground_truth_failures && sys.turns[idx].ground_truth_failures.length > 0">
+                      <div class="text-rose-300 font-mono bg-rose-950/30 p-2 rounded border border-rose-900/40 whitespace-pre-wrap"
+                           x-text="sys.turns[idx].ground_truth_failures.join('\n')"></div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE PLAYGROUND -->
+    <section x-show="tab === 'playground'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Controls -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Target Domain App</label>
+            <button @click="resetSession()" class="text-xs text-slate-400 hover:text-white underline">Reset Workspace</button>
+          </div>
+          <select x-model="domain" @change="resetSession()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            <option value="restaurant_pos">Restaurant POS (/menu, /orders)</option>
+            <option value="clinic_booking">Clinic Booking (/doctors, /appointments)</option>
+          </select>
+
+          <div>
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Optional Gemini API Key</label>
+            <input type="password" x-model="apiKey" placeholder="Uses server GEMINI_API_KEY if blank"
+              class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">One-Click Presets</label>
+            <div class="grid grid-cols-1 gap-2 mt-2">
+              <template x-for="preset in presets[domain]" :key="preset.label">
+                <button @click="prompt = preset.prompt"
+                  class="text-left text-xs px-3 py-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">
+                  <span class="font-semibold text-emerald-400" x-text="preset.label + ': '"></span>
+                  <span x-text="preset.prompt"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Instruction</label>
+            <textarea x-model="prompt" rows="3" placeholder="Describe a business rule, modification, or feature..."
+              class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"></textarea>
+          </div>
+
+          <button @click="runTurn()" :disabled="running || !prompt.trim()"
+            class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 font-medium text-sm transition">
+            <span x-show="!running">Run IntentGuard Turn</span>
+            <span x-show="running">Running Harness Pipeline...</span>
+          </button>
+        </div>
+
+        <!-- Active Rules Snapshot -->
+        <div class="p-5 rounded-xl bg-slate-900 border border-slate-800">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Active Business Rules</h3>
+          <template x-if="activeRules.length === 0">
+            <p class="text-xs text-slate-500">No active rules yet. Submit a rule prompt to create one.</p>
+          </template>
+          <div class="space-y-2">
+            <template x-for="r in activeRules" :key="r.rule_id + ':' + r.version">
+              <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-emerald-400" x-text="r.rule_id + ':v' + r.version"></span>
+                  <span class="text-slate-500" x-text="r.git_commit || 'pending'"></span>
+                </div>
+                <p class="text-slate-200 mt-1" x-text="r.statement"></p>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live SSE Stream -->
+      <div class="lg:col-span-7 p-5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col min-h-[460px]">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+          <h3 class="text-sm font-semibold text-slate-200">Live Harness Execution Stream</h3>
+          <span class="text-xs font-mono text-slate-400" x-text="'Session: ' + sessionId.slice(0, 8)"></span>
+        </div>
+        <template x-if="lastOutcome">
+          <div class="mb-3 p-3 rounded-lg border text-xs flex items-center justify-between"
+               :class="lastOutcome.status === 'COMMITTED' ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : (lastOutcome.status === 'AMBIGUOUS' ? 'bg-amber-500/10 border-amber-500/40 text-amber-200' : 'bg-rose-500/10 border-rose-500/40 text-rose-200')">
+            <div>
+              <span class="font-bold" x-text="lastOutcome.status"></span>
+              <span x-show="lastOutcome.clarification_question" x-text="' — ' + lastOutcome.clarification_question"></span>
+              <span x-show="lastOutcome.git_commit" x-text="' • Commit ' + lastOutcome.git_commit"></span>
+            </div>
+            <span class="font-mono" x-text="'Repairs: ' + (lastOutcome.repair_attempts || 0)"></span>
+          </div>
+        </template>
+        <div class="space-y-3 overflow-y-auto flex-1 text-xs font-mono">
+          <template x-if="events.length === 0">
+            <p class="text-slate-500">Waiting for turn execution...</p>
+          </template>
+          <template x-for="(ev, idx) in events" :key="idx">
+            <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
+              <div class="font-semibold text-emerald-400 uppercase" x-text="ev.stage"></div>
+              <pre class="text-slate-300 mt-1 whitespace-pre-wrap break-words" x-text="JSON.stringify(ev.data, null, 2)"></pre>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function intentGuardApp() {
+      return {
+        tab: 'benchmark',
+        benchmark: { status: 'loading', turns: [], systems: [] },
+        selectedTurn: 5,
+        sessionId: crypto.randomUUID(),
+        domain: 'restaurant_pos',
+        apiKey: '',
+        prompt: '',
+        running: false,
+        events: [],
+        activeRules: [],
+        lastOutcome: null,
+        presets: {
+          restaurant_pos: [
+            { label: 'CREATE', prompt: 'Orders strictly above ₹1,000 should get a 10% discount.' },
+            { label: 'AUTH', prompt: 'Employees cannot change menu prices; only managers can.' },
+            { label: 'MODIFY', prompt: 'Change the discount to 15% for orders strictly above ₹2,000.' },
+            { label: 'AMBIGUOUS', prompt: 'Give loyal customers a better deal.' },
+          ],
+          clinic_booking: [
+            { label: 'CREATE', prompt: 'Patients cannot cancel appointments less than 24 hours before start_time.' },
+            { label: 'MODIFY', prompt: 'Change the cancellation cutoff from 24 hours to 12 hours.' },
+            { label: 'AUTH', prompt: 'Only doctors or admins can cancel another patient appointment.' },
+            { label: 'AMBIGUOUS', prompt: 'Make cancellation fairer for regulars.' },
+          ]
+        },
+        timelineTurns() {
+          if (this.benchmark.systems && this.benchmark.systems.length > 0) {
+            return this.benchmark.systems[this.benchmark.systems.length - 1].turns;
+          }
+          return this.benchmark.turns || [];
+        },
+        async init() {
+          const res = await fetch('/api/benchmark');
+          this.benchmark = await res.json();
+        },
+        async resetSession() {
+          this.events = [];
+          this.activeRules = [];
+          this.lastOutcome = null;
+          await fetch('/api/playground/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: this.sessionId, domain: this.domain })
+          });
+        },
+        async runTurn() {
+          this.running = true;
+          this.events = [];
+          this.lastOutcome = null;
+          try {
+            const resp = await fetch('/api/playground/run', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                session_id: this.sessionId,
+                domain: this.domain,
+                prompt: this.prompt,
+                api_key: this.apiKey || null
+              })
+            });
+            if (!resp.ok) {
+              const err = await resp.json();
+              this.events.push({ stage: 'error', data: err });
+              return;
+            }
+            const reader = resp.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const chunks = buffer.split('\n\n');
+              buffer = chunks.pop();
+              for (const chunk of chunks) {
+                const lines = chunk.split('\n');
+                let stage = 'message';
+                let dataStr = '{}';
+                for (const line of lines) {
+                  if (line.startsWith('event: ')) stage = line.slice(7).trim();
+                  if (line.startsWith('data: ')) dataStr = line.slice(6).trim();
+                }
+                const data = JSON.parse(dataStr);
+                this.events.push({ stage, data });
+                if (stage === 'done') {
+                  this.lastOutcome = data;
+                  if (data.active_rules) this.activeRules = data.active_rules;
+                }
+              }
+            }
+          } finally {
+            this.running = false;
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>
