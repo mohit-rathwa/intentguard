@@ -1,6 +1,7 @@
 import os
 import time
 from typing import Protocol, Type, TypeVar
+import httpx
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
@@ -65,6 +66,12 @@ class GeminiLLMClient:
                     if exc.code in (429, 500, 503, 504):
                         break
                     raise
+                except (httpx.HTTPError, ConnectionError, TimeoutError) as exc:
+                    last_exc = exc
+                    if attempt < 2:
+                        time.sleep(1.2 * (2**attempt))
+                        continue
+                    break
         if last_exc is not None:
             raise last_exc
         raise RuntimeError("No Gemini models available.")  # pragma: no cover

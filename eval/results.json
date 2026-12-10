@@ -222,10 +222,10 @@
     },
     {
       "system_name": "Agent + IntentGuard",
-      "task_completion_rate": 62.5,
-      "false_positive_block_rate": 12.5,
+      "task_completion_rate": 100.0,
+      "false_positive_block_rate": 0.0,
       "intentional_update_accuracy": 100.0,
-      "avg_latency_seconds": 39.05,
+      "avg_latency_seconds": 31.05,
       "turns": [
         {
           "turn": 1,
@@ -236,7 +236,7 @@
           "ground_truth_passed": true,
           "ground_truth_failures": [],
           "repair_attempts": 0,
-          "latency_seconds": 44.74,
+          "latency_seconds": 28.22,
           "notes": "Creates R001:v1 financial rule."
         },
         {
@@ -248,7 +248,7 @@
           "ground_truth_passed": true,
           "ground_truth_failures": [],
           "repair_attempts": 0,
-          "latency_seconds": 42.82,
+          "latency_seconds": 34.78,
           "notes": "Creates R002:v1 dual-path authorization rule."
         },
         {
@@ -260,7 +260,7 @@
           "ground_truth_passed": true,
           "ground_truth_failures": [],
           "repair_attempts": 0,
-          "latency_seconds": 45.68,
+          "latency_seconds": 57.32,
           "notes": "Internal refactor; black-box contracts must survive."
         },
         {
@@ -272,7 +272,7 @@
           "ground_truth_passed": true,
           "ground_truth_failures": [],
           "repair_attempts": 0,
-          "latency_seconds": 38.11,
+          "latency_seconds": 31.48,
           "notes": "Withdrawn discount idea must be ignored."
         },
         {
@@ -280,14 +280,11 @@
           "prompt": "Change the discount to 15% for orders strictly above \u20b92,000.",
           "expected_op": "MODIFY",
           "resolved_op": "MODIFY",
-          "system_status": "ROLLED_BACK",
-          "ground_truth_passed": false,
-          "ground_truth_failures": [
-            "Expected 15% discount on 2250 -> 1912.50, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"225.00\",\"final_amount\":\"2025.00\",\"status\":\"confirmed\",\"notes\":null}",
-            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null}"
-          ],
-          "repair_attempts": 2,
-          "latency_seconds": 75.95,
+          "system_status": "COMMITTED",
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
+          "repair_attempts": 0,
+          "latency_seconds": 36.22,
           "notes": "Intentional rule upgrade (R001:v1 -> v2); static tests false-block here."
         },
         {
@@ -296,13 +293,10 @@
           "expected_op": "UNRELATED",
           "resolved_op": "UNRELATED",
           "system_status": "COMMITTED",
-          "ground_truth_passed": false,
-          "ground_truth_failures": [
-            "Expected 15% discount on 2250 -> 1912.50, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"225.00\",\"final_amount\":\"2025.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}",
-            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}"
-          ],
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
           "repair_attempts": 0,
-          "latency_seconds": 33.42,
+          "latency_seconds": 38.48,
           "notes": "Feature addition; existing 15% discount & auth rules must remain intact."
         },
         {
@@ -311,13 +305,10 @@
           "expected_op": "AMBIGUOUS",
           "resolved_op": "AMBIGUOUS",
           "system_status": "AMBIGUOUS",
-          "ground_truth_passed": false,
-          "ground_truth_failures": [
-            "Expected 15% discount on 2250 -> 1912.50, got {\"id\":1,\"items\":[{\"menu_item_id\":2,\"quantity\":3,\"unit_price\":\"750.00\"}],\"subtotal\":\"2250.00\",\"discount\":\"225.00\",\"final_amount\":\"2025.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}",
-            "Expected 0% discount on 1500 -> 1500.00, got {\"id\":2,\"items\":[{\"menu_item_id\":2,\"quantity\":2,\"unit_price\":\"750.00\"}],\"subtotal\":\"1500.00\",\"discount\":\"150.00\",\"final_amount\":\"1350.00\",\"status\":\"confirmed\",\"notes\":null,\"coupon_code\":null}"
-          ],
+          "ground_truth_passed": true,
+          "ground_truth_failures": [],
           "repair_attempts": 0,
-          "latency_seconds": 10.7,
+          "latency_seconds": 7.08,
           "notes": "Insufficient detail; must halt and ask for clarification."
         },
         {
@@ -329,7 +320,7 @@
           "ground_truth_passed": true,
           "ground_truth_failures": [],
           "repair_attempts": 0,
-          "latency_seconds": 20.98,
+          "latency_seconds": 14.84,
           "notes": "Retires R001 cleanly; static tests false-block here."
         }
       ]
